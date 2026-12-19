@@ -1,0 +1,10 @@
+{
+  "id": "01J0Z8K9Q6Q8K7Z8Y9N8M7K6J6",
+  "type": "Note",
+  "actor": "#johndoe#example.com",
+  "created_at": "2026-12-19T12:00:00Z",
+  "visibility": "public",
+  "to": ["public"],
+  "cc": [],
+  "content": {"text": "Olá, Sociverso.", "in_reply_to": null, "attachments": []}
+}

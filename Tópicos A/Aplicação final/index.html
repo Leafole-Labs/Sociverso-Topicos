@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Tópicos A — Leafole Social</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=MuseoModerno:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">A</div>
+          <div>
+            <div class="brand-name">Tópicos <span class="brand-letter">A</span></div>
+            <div class="brand-sub">Leafole Social</div>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Principal">
+          <button class="nav-item active" data-view="feed">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+            <span>Início</span>
+          </button>
+          <button class="nav-item" data-view="profile">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>
+            <span>Perfil</span>
+          </button>
+          <button class="nav-item" data-view="people">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="8" r="3.5"/><path d="M4 20.5c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5"/><path d="M20 8v6M17 11h6"/></svg>
+            <span>Pessoas</span>
+          </button>
+          <button class="nav-item" data-view="settings">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-1.5-2.6-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6h-3l-.3 2.6a7 7 0 0 0-1.7 1l-2.4-1-1.5 2.6L5.1 11a7 7 0 0 0 0 2l-2.1 1.6 1.5 2.6 2.4-1c.5.4 1.1.8 1.7 1l.3 2.6h3l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 1.5-2.6L18.9 13c.1-.3.1-.7.1-1z"/></svg>
+            <span>Configurações</span>
+          </button>
+
+          <button class="nav-item hidden" data-view="admin" id="nav-admin">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 4 5v6c0 5.5 3.4 8.4 8 10 4.6-1.6 8-4.5 8-10V5l-8-3Z"/><path d="m9 12 2 2 4-5"/></svg>
+            <span>Admin</span>
+          </button>
+        </nav>
+
+        <button class="button compose-btn" id="btn-open-compose" type="button">Publicar</button>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button class="nav-item ghost-btn" id="btn-theme" type="button" aria-label="Alternar tema">
+          <svg class="icon-sun" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+          <svg class="icon-moon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.2A7.8 7.8 0 1 1 9.8 4a6.2 6.2 0 0 0 10.2 10.2Z"/></svg>
+          <span class="theme-label">Tema</span>
+        </button>
+        <div class="user-chip" id="user-chip">
+          <div class="avatar" id="side-avatar">?</div>
+          <div class="user-chip-text">
+            <div class="user-chip-name" id="side-name">Visitante</div>
+            <div class="user-chip-handle" id="side-handle">Não autenticado</div>
+          </div>
+        </div>
+        <button class="nav-item ghost-btn hidden" id="btn-logout" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          <span>Sair</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="main-header">
+        <div>
+          <h1 class="page-title" id="page-title">Início</h1>
+          <p class="page-sub" id="page-sub">Veja o que está acontecendo no Sociverso.</p>
+        </div>
+      </header>
+
+      <section class="view" id="view-feed">
+        <div class="composer card" id="composer">
+          <div class="composer-inner">
+            <div class="avatar" id="composer-avatar">?</div>
+            <div class="composer-body">
+              <textarea id="post-text" class="composer-input" rows="3" placeholder="O que está acontecendo?" maxlength="5000"></textarea>
+              <div class="composer-actions">
+                <select id="post-visibility" class="select">
+                  <option value="public">Pública</option>
+                  <option value="unlisted">Não listada</option>
+                  <option value="followers">Seguidores</option>
+                </select>
+                <div class="composer-right">
+                  <span class="char-count" id="char-count">0/5000</span>
+                  <button id="btn-post" class="button" type="button">Publicar</button>
+                </div>
+              </div>
+              <p id="composer-msg" class="msg" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabs-bar">
+          <button class="tab active" data-feed="public">Pública</button>
+          <button class="tab" data-feed="home">Minha timeline</button>
+          <button class="tab" data-feed="me">Minhas publicações</button>
+        </div>
+
+        <div id="feed-list" class="feed-list" aria-live="polite">
+          <div class="loading">Carregando...</div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-thread">
+        <div class="thread-topbar">
+          <button class="button secondary small" id="btn-thread-back" type="button">← Voltar</button>
+          <div class="muted small">Publicação</div>
+        </div>
+        <div id="thread-root" class="card"><div class="loading">Carregando...</div></div>
+        <div class="card" id="thread-reply-card">
+          <h2 class="card-title">Responder</h2>
+          <div id="thread-reply-guest" class="muted small">Entre para responder.</div>
+          <div id="thread-reply-form" class="hidden">
+            <textarea id="thread-reply-text" class="composer-input" rows="3" placeholder="Escreva uma resposta..." maxlength="5000"></textarea>
+            <div class="composer-actions">
+              <span class="char-count" id="thread-reply-count">0/5000</span>
+              <button id="btn-thread-reply" class="button" type="button">Responder</button>
+            </div>
+            <p id="thread-reply-msg" class="msg" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Respostas</h2>
+          <div id="thread-replies" class="thread-replies"><div class="muted small">Sem respostas ainda.</div></div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-profile">
+        <div id="profile-guest" class="card empty-card">
+          <h2 class="card-title">Entre para ver seu perfil</h2>
+          <p class="muted">Faça login ou crie uma conta para personalizar seu perfil.</p>
+          <button class="button" type="button" data-go="settings">Ir para Configurações</button>
+        </div>
+        <div id="profile-auth" class="hidden">
+          <div class="card profile-card">
+            <div class="profile-top">
+              <div class="avatar avatar-lg" id="my-avatar">?</div>
+              <div>
+                <h2 class="profile-name" id="my-name"></h2>
+                <p class="profile-handle" id="my-handle"></p>
+              </div>
+            </div>
+            <p class="profile-bio" id="my-summary"></p>
+            <div class="profile-stats">
+              <span><strong id="my-followers">0</strong> seguidores</span>
+              <span><strong id="my-following">0</strong> seguindo</span>
+            </div>
+          </div>
+          <div class="card">
+            <h2 class="card-title">Editar perfil</h2>
+            <label class="field"><span class="field-label">Nome de exibição</span><input id="edit-name" class="input" type="text" maxlength="64"></label>
+            <label class="field"><span class="field-label">Bio</span><textarea id="edit-summary" class="input" rows="4" maxlength="500"></textarea></label>
+            <button id="btn-save-profile" class="button" type="button">Salvar</button>
+            <p id="profile-msg" class="msg" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-people">
+        <div class="card">
+          <h2 class="card-title">Buscar pessoas</h2>
+          <p class="muted" style="margin-bottom:16px">Digite o handle completo. Exemplo: <code>#alice#localhost:8000</code></p>
+          <div class="search-row">
+            <input id="lookup-handle" class="input" type="text" placeholder="#usuario#dominio" autocomplete="off">
+            <button id="btn-lookup" class="button" type="button">Buscar</button>
+          </div>
+          <div id="lookup-result" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-settings">
+        <div class="card">
+          <h2 class="card-title">Instância</h2>
+          <p class="muted" style="margin-bottom:16px">Endereço da API do servidor Sociverso.</p>
+          <label class="field"><span class="field-label">API base</span><input id="api-base" class="input" type="url" placeholder="http://localhost:8000/api/v1"></label>
+          <button id="btn-save-api" class="button secondary" type="button">Salvar servidor</button>
+          <p id="instance-info" class="muted small" style="margin-top:14px">Carregando...</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Conta</h2>
+          <div id="auth-logged-out">
+            <div class="tabs-bar inner">
+              <button class="tab active" id="tab-login" data-auth="login" type="button">Entrar</button>
+              <button class="tab" id="tab-register" data-auth="register" type="button">Criar conta</button>
+            </div>
+            <form id="form-login">
+              <label class="field"><span class="field-label">Conta</span><input id="login-account" class="input" type="text" autocomplete="username"></label>
+              <label class="field"><span class="field-label">Senha</span><input id="login-password" class="input" type="password" autocomplete="current-password"></label>
+              <button class="button" type="submit">Entrar</button>
+            </form>
+            <form id="form-register" class="hidden">
+              <label class="field"><span class="field-label">Usuário</span><input id="reg-username" class="input" type="text" autocomplete="username"></label>
+              <label class="field"><span class="field-label">Nome de exibição</span><input id="reg-display" class="input" type="text" autocomplete="name"></label>
+              <label class="field"><span class="field-label">Senha</span><input id="reg-password" class="input" type="password" autocomplete="new-password"></label>
+              <button class="button" type="submit">Criar conta</button>
+            </form>
+            <p id="auth-msg" class="msg" role="status" aria-live="polite"></p>
+          </div>
+          <div id="auth-logged-in" class="hidden">
+            <p><strong id="auth-name"></strong></p>
+            <p class="muted" id="auth-handle"></p>
+            <p class="muted small" style="margin-top:10px">Sessão ativa nesta instância.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-setup">
+        <div class="card">
+          <h2 class="card-title">Configura??o inicial da inst?ncia</h2>
+          <p class="muted" style="margin-bottom:16px">A inst?ncia ainda n?o foi configurada. Conclua o setup para liberar o uso normal.</p>
+          <div class="grid2">
+            <label class="field"><span class="field-label">Nome da inst?ncia</span><input id="su_inst_name" class="input" value="Sociverso"></label>
+            <label class="field"><span class="field-label">Dom?nio</span><input id="su_domain" class="input" placeholder="localhost:8000"></label>
+            <label class="field"><span class="field-label">URL base</span><input id="su_base" class="input" placeholder="http://localhost:8000"></label>
+            <label class="field"><span class="field-label">Idioma</span><input id="su_lang" class="input" value="pt-BR"></label>
+            <label class="field"><span class="field-label">Fuso hor?rio</span><input id="su_tz" class="input" value="UTC"></label>
+            <label class="field"><span class="field-label">M?x. caracteres/post</span><input id="su_max" class="input" type="number" value="5000"></label>
+          </div>
+          <label class="field"><span class="field-label">Descri??o</span><textarea id="su_desc" class="input" rows="2"></textarea></label>
+          <h3 style="margin:16px 0 8px;font-size:16px">Administrador principal</h3>
+          <div class="grid2">
+            <label class="field"><span class="field-label">Usu?rio</span><input id="su_admin_user" class="input"></label>
+            <label class="field"><span class="field-label">Nome de exibi??o</span><input id="su_admin_name" class="input"></label>
+            <label class="field"><span class="field-label">Senha</span><input id="su_admin_pass" class="input" type="password"></label>
+            <label class="field"><span class="field-label">Confirmar senha</span><input id="su_admin_pass2" class="input" type="password"></label>
+          </div>
+          <div style="margin:10px 0;display:grid;gap:8px">
+            <label><input type="checkbox" id="su_reg" checked> Registro p?blico</label>
+            <label><input type="checkbox" id="su_fed" checked> Federa??o habilitada</label>
+            <label><input type="checkbox" id="su_pub" checked> Inst?ncia p?blica</label>
+            <label><input type="checkbox" id="su_stats" checked> Mostrar informa??es p?blicas</label>
+          </div>
+          <button class="button" id="btn-run-setup" type="button">Concluir setup</button>
+          <p id="setup-msg" class="msg" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-admin">
+        <div class="card">
+          <h2 class="card-title">Painel administrativo</h2>
+          <p class="muted small">Dados reais da inst?ncia. A??es autorizadas pelo backend.</p>
+          <div id="admin-status" class="muted small" style="margin-top:8px"></div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Dashboard</h2>
+          <div id="admin-dashboard" class="muted small">Carregando...</div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Usu?rios</h2>
+          <div class="search-row"><input id="admin-user-q" class="input" placeholder="Buscar usu?rio"><button class="button secondary" id="btn-admin-users" type="button">Buscar</button></div>
+          <div id="admin-users" class="muted small" style="margin-top:12px"></div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Den?ncias</h2>
+          <div class="search-row"><select id="admin-report-status" class="select"><option value="">Todas</option><option value="pending">Pendentes</option><option value="resolved">Resolvidas</option><option value="rejected">Rejeitadas</option></select><button class="button secondary" id="btn-admin-reports" type="button">Atualizar</button></div>
+          <div id="admin-reports" class="muted small" style="margin-top:12px"></div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Configura??es da inst?ncia</h2>
+          <div class="grid2">
+            <label class="field"><span class="field-label">Nome</span><input id="ad_name" class="input"></label>
+            <label class="field"><span class="field-label">Idioma</span><input id="ad_lang" class="input"></label>
+            <label class="field"><span class="field-label">Fuso hor?rio</span><input id="ad_tz" class="input"></label>
+            <label class="field"><span class="field-label">M?x. caracteres</span><input id="ad_max" class="input" type="number"></label>
+          </div>
+          <label class="field"><span class="field-label">Descri??o</span><textarea id="ad_desc" class="input" rows="2"></textarea></label>
+          <div style="display:grid;gap:8px;margin:8px 0">
+            <label><input type="checkbox" id="ad_reg"> Registro p?blico</label>
+            <label><input type="checkbox" id="ad_fed"> Federa??o habilitada</label>
+            <label><input type="checkbox" id="ad_pub"> Inst?ncia p?blica</label>
+            <label><input type="checkbox" id="ad_stats"> Mostrar stats p?blicas</label>
+          </div>
+          <button class="button" id="btn-admin-save-settings" type="button">Salvar configura??es</button>
+          <p id="admin-settings-msg" class="msg"></p>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Federa??o</h2>
+          <pre id="admin-federation" class="muted small" style="white-space:pre-wrap"></pre>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Auditoria</h2>
+          <button class="button secondary small" id="btn-admin-audit" type="button">Atualizar</button>
+          <div id="admin-audit" class="muted small" style="margin-top:12px"></div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="right-rail">
+      <div class="card">
+        <h2 class="card-title">Seu perfil</h2>
+        <div id="rail-profile" class="muted">Entre para ver seu resumo.</div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Buscar</h2>
+        <p class="muted small" style="margin-bottom:12px">Encontre pessoas pelo handle.</p>
+        <button class="button secondary" type="button" data-go="people">Abrir busca</button>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Instância</h2>
+        <div id="rail-instance" class="muted small">Carregando...</div>
+      </div>
+    </aside>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Navegação móvel">
+    <button class="mobile-nav-item active" data-view="feed" aria-label="Início"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></button>
+    <button class="mobile-nav-item" data-view="people" aria-label="Pessoas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button class="mobile-nav-item" data-view="profile" aria-label="Perfil"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg></button>
+    <button class="mobile-nav-item" data-view="settings" aria-label="Configurações"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-1.5-2.6-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6h-3l-.3 2.6a7 7 0 0 0-1.7 1l-2.4-1-1.5 2.6L5.1 11a7 7 0 0 0 0 2l-2.1 1.6 1.5 2.6 2.4-1c.5.4 1.1.8 1.7 1l.3 2.6h3l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 1.5-2.6L18.9 13c.1-.3.1-.7.1-1z"/></svg></button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

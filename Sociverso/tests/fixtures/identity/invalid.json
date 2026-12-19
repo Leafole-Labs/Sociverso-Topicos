@@ -1,0 +1,10 @@
+[
+  "johndoe#example.com",
+  "#ab#example.com",
+  "#-john#example.com",
+  "#john.#example.com",
+  "#jo hn#example.com",
+  "#john#doe#example.com",
+  "#user#",
+  "##example.com"
+]

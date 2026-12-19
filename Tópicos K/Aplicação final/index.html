@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light" data-density="comfortable">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Tópicos K — Leafole Social</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=MuseoModerno:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark">K</div>
+        <div class="brand-text">
+          <span class="brand-name">Tópicos <strong>K</strong></span>
+          <span class="brand-sub">cliente avançado</span>
+        </div>
+      </div>
+      <div class="topbar-center">
+        <button class="cmd-trigger" id="btn-palette" type="button" aria-label="Abrir paleta de comandos (Ctrl+K)">
+          <span>Comandos / navegar...</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+      </div>
+      <div class="topbar-right">
+        <span class="status-pill" id="session-status">offline</span>
+        <button class="icon-btn" id="btn-theme" type="button" aria-label="Alternar tema" title="Alternar tema">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.2A7.8 7.8 0 1 1 9.8 4a6.2 6.2 0 0 0 10.2 10.2Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="navrail">
+        <nav class="nav" aria-label="Principal">
+          <button class="nav-item active" data-view="feed"><span class="nav-key">G I</span><span>Início</span></button>
+          <button class="nav-item" data-view="profile"><span class="nav-key">G P</span><span>Perfil</span></button>
+          <button class="nav-item" data-view="people"><span class="nav-key">G E</span><span>Pessoas</span></button>
+          <button class="nav-item" data-view="settings"><span class="nav-key">G S</span><span>Servidor</span></button>
+          <button class="nav-item hidden" data-view="admin" id="nav-admin">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 4 5v6c0 5.5 3.4 8.4 8 10 4.6-1.6 8-4.5 8-10V5l-8-3Z"/><path d="m9 12 2 2 4-5"/></svg>
+            <span>Admin</span>
+          </button>
+        </nav>
+        <div class="navrail-foot">
+          <div class="mini-user">
+            <div class="mini-user-name" id="side-name">Visitante</div>
+            <div class="mini-user-handle" id="side-handle">não autenticado</div>
+          </div>
+          <button class="button secondary small full" id="btn-logout" type="button">Sair</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="view" id="view-feed">
+          <div class="pane-head">
+            <div>
+              <h1 class="pane-title">Início</h1>
+              <p class="pane-sub">Timeline e publicações.</p>
+            </div>
+            <div class="pane-actions">
+              <button class="button secondary small" id="btn-refresh" type="button">Atualizar</button>
+            </div>
+          </div>
+
+          <div class="panel" id="composer">
+            <div class="panel-head">
+              <span class="panel-title">Nova publicação</span>
+              <span class="muted small">atalho: N</span>
+            </div>
+            <textarea id="post-text" class="input" rows="3" placeholder="O que você quer compartilhar?" maxlength="5000"></textarea>
+            <div class="composer-row">
+              <select id="post-visibility" class="input select">
+                <option value="public">Pública</option>
+                <option value="unlisted">Não listada</option>
+                <option value="followers">Seguidores</option>
+              </select>
+              <span class="muted small" id="char-count">0/5000</span>
+              <button id="btn-post" class="button" type="button">Publicar</button>
+            </div>
+            <p id="composer-msg" class="msg" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="toolbar">
+            <div class="tabs">
+              <button class="tab active" data-feed="public">Pública</button>
+              <button class="tab" data-feed="home">Minha timeline</button>
+              <button class="tab" data-feed="me">Minhas publicações</button>
+            </div>
+            <div class="filters">
+              <input id="filter-text" class="input input-sm" type="text" placeholder="Filtrar localmente...">
+              <select id="filter-visibility" class="input input-sm select">
+                <option value="">Todas visibilidades</option>
+                <option value="public">Pública</option>
+                <option value="unlisted">Não listada</option>
+                <option value="followers">Seguidores</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="feed-list" class="feed-list" aria-live="polite">
+            <div class="loading">Carregando...</div>
+          </div>
+        </section>
+
+        <section class="view hidden" id="view-profile">
+          <div class="pane-head">
+            <div>
+              <h1 class="pane-title">Perfil</h1>
+              <p class="pane-sub">Identidade e preferências da conta.</p>
+            </div>
+          </div>
+          <div id="profile-guest" class="panel">
+            <p class="muted">Entre na sua conta para ver e editar seu perfil.</p>
+            <button class="button" type="button" data-go="settings" style="margin-top:12px">Ir para Servidor</button>
+          </div>
+          <div id="profile-auth" class="hidden">
+            <div class="panel">
+              <div class="profile-grid">
+                <div>
+                  <div class="label">Nome</div>
+                  <div class="value" id="my-name"></div>
+                </div>
+                <div>
+                  <div class="label">Handle</div>
+                  <div class="value mono" id="my-handle"></div>
+                </div>
+                <div>
+                  <div class="label">Seguidores</div>
+                  <div class="value" id="my-followers">0</div>
+                </div>
+                <div>
+                  <div class="label">Seguindo</div>
+                  <div class="value" id="my-following">0</div>
+                </div>
+              </div>
+              <div style="margin-top:14px">
+                <div class="label">Bio</div>
+                <div class="value" id="my-summary" style="white-space:pre-wrap"></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><span class="panel-title">Editar perfil</span></div>
+              <label class="field"><span class="field-label">Nome de exibição</span><input id="edit-name" class="input" type="text" maxlength="64"></label>
+              <label class="field"><span class="field-label">Bio</span><textarea id="edit-summary" class="input" rows="4" maxlength="500"></textarea></label>
+              <button id="btn-save-profile" class="button" type="button">Salvar</button>
+              <p id="profile-msg" class="msg" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="view hidden" id="view-people">
+          <div class="pane-head">
+            <div>
+              <h1 class="pane-title">Pessoas</h1>
+              <p class="pane-sub">Buscar perfis por handle.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Buscar perfil</span><span class="muted small">atalho: /</span></div>
+            <div class="search-row">
+              <input id="lookup-handle" class="input" type="text" placeholder="#usuario#dominio" autocomplete="off">
+              <button id="btn-lookup" class="button" type="button">Buscar</button>
+            </div>
+            <div id="lookup-result"></div>
+          </div>
+        </section>
+
+        <section class="view hidden" id="view-settings">
+          <div class="pane-head">
+            <div>
+              <h1 class="pane-title">Servidor & Configurações</h1>
+              <p class="pane-sub">Conexão, conta e preferências avançadas.</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Instância</span></div>
+            <label class="field"><span class="field-label">API base</span><input id="api-base" class="input" type="url" placeholder="http://localhost:8000/api/v1"></label>
+            <button id="btn-save-api" class="button secondary" type="button">Salvar servidor</button>
+            <p id="instance-info" class="muted small" style="margin-top:12px">Carregando...</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Conta</span></div>
+            <div id="auth-logged-out">
+              <div class="tabs" style="margin-bottom:14px">
+                <button class="tab active" id="tab-login" data-auth="login" type="button">Entrar</button>
+                <button class="tab" id="tab-register" data-auth="register" type="button">Criar conta</button>
+              </div>
+              <form id="form-login">
+                <label class="field"><span class="field-label">Conta</span><input id="login-account" class="input" type="text" autocomplete="username"></label>
+                <label class="field"><span class="field-label">Senha</span><input id="login-password" class="input" type="password" autocomplete="current-password"></label>
+                <button class="button" type="submit">Entrar</button>
+              </form>
+              <form id="form-register" class="hidden">
+                <label class="field"><span class="field-label">Usuário</span><input id="reg-username" class="input" type="text" autocomplete="username"></label>
+                <label class="field"><span class="field-label">Nome de exibição</span><input id="reg-display" class="input" type="text" autocomplete="name"></label>
+                <label class="field"><span class="field-label">Senha</span><input id="reg-password" class="input" type="password" autocomplete="new-password"></label>
+                <button class="button" type="submit">Criar conta</button>
+              </form>
+              <p id="auth-msg" class="msg" role="status" aria-live="polite"></p>
+            </div>
+            <div id="auth-logged-in" class="hidden">
+              <p><strong id="auth-name"></strong></p>
+              <p class="muted mono" id="auth-handle"></p>
+              <p class="muted small" style="margin-top:8px">Sessão ativa.</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Preferências avançadas</span></div>
+            <label class="field check">
+              <input type="checkbox" id="pref-compact">
+              <span>Densidade compacta</span>
+            </label>
+            <label class="field check">
+              <input type="checkbox" id="pref-inspector" checked>
+              <span>Mostrar painel inspector</span>
+            </label>
+            <p class="muted small">Preferências salvas localmente neste navegador.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Atalhos de teclado</span></div>
+            <div class="shortcuts">
+              <div><kbd>Ctrl</kbd> <kbd>K</kbd></div><div>Paleta de comandos</div>
+              <div><kbd>N</kbd></div><div>Focar nova publicação</div>
+              <div><kbd>/</kbd></div><div>Buscar pessoa</div>
+              <div><kbd>G</kbd> <kbd>I</kbd></div><div>Ir para Início</div>
+              <div><kbd>G</kbd> <kbd>P</kbd></div><div>Ir para Perfil</div>
+              <div><kbd>G</kbd> <kbd>E</kbd></div><div>Ir para Pessoas</div>
+              <div><kbd>G</kbd> <kbd>S</kbd></div><div>Ir para Servidor</div>
+              <div><kbd>?</kbd></div><div>Mostrar atalhos</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view hidden" id="view-thread">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Publica??o</span>
+              <button class="button secondary small" id="btn-thread-back" type="button">? Voltar</button>
+            </div>
+            <div id="thread-main" class="feed-list"><div class="loading">Carregando...</div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Responder</span></div>
+            <div id="thread-reply-auth" class="hidden">
+              <textarea id="thread-reply-text" class="input" rows="3" placeholder="Escreva uma resposta..." maxlength="5000"></textarea>
+              <div class="composer-actions">
+                <span class="muted small" id="thread-reply-count">0/5000</span>
+                <button class="button small" id="btn-thread-reply" type="button">Responder</button>
+              </div>
+              <p id="thread-reply-msg" class="msg" role="status" aria-live="polite"></p>
+            </div>
+            <div id="thread-reply-guest" class="muted small">Entre para responder.</div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Respostas</span></div>
+            <div id="thread-replies" class="feed-list"><div class="muted small">Sem respostas ainda.</div></div>
+          </div>
+        </section>
+
+        <section class="view hidden" id="view-setup">
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Setup inicial da inst?ncia</span></div>
+            <p class="muted small">Inst?ncia n?o configurada. Conclua o setup (bloqueado ap?s finalizar).</p>
+            <div class="grid2">
+              <label class="field"><span class="field-label">Nome</span><input id="su_inst_name" class="input" value="Sociverso"></label>
+              <label class="field"><span class="field-label">Dom?nio</span><input id="su_domain" class="input"></label>
+              <label class="field"><span class="field-label">URL base</span><input id="su_base" class="input"></label>
+              <label class="field"><span class="field-label">Idioma</span><input id="su_lang" class="input" value="pt-BR"></label>
+              <label class="field"><span class="field-label">Timezone</span><input id="su_tz" class="input" value="UTC"></label>
+              <label class="field"><span class="field-label">M?x chars/post</span><input id="su_max" class="input" type="number" value="5000"></label>
+            </div>
+            <label class="field"><span class="field-label">Descri??o</span><textarea id="su_desc" class="input" rows="2"></textarea></label>
+            <div class="panel-head" style="margin-top:10px"><span class="panel-title">Admin principal</span></div>
+            <div class="grid2">
+              <label class="field"><span class="field-label">Usu?rio</span><input id="su_admin_user" class="input"></label>
+              <label class="field"><span class="field-label">Nome exibi??o</span><input id="su_admin_name" class="input"></label>
+              <label class="field"><span class="field-label">Senha</span><input id="su_admin_pass" class="input" type="password"></label>
+              <label class="field"><span class="field-label">Confirmar</span><input id="su_admin_pass2" class="input" type="password"></label>
+            </div>
+            <div style="display:grid;gap:6px;margin:8px 0">
+              <label class="check-row"><input type="checkbox" id="su_reg" checked><span>Registro p?blico</span></label>
+              <label class="check-row"><input type="checkbox" id="su_fed" checked><span>Federa??o</span></label>
+              <label class="check-row"><input type="checkbox" id="su_pub" checked><span>Inst?ncia p?blica</span></label>
+              <label class="check-row"><input type="checkbox" id="su_stats" checked><span>Stats p?blicas</span></label>
+            </div>
+            <button class="button" id="btn-run-setup" type="button">Concluir setup</button>
+            <p id="setup-msg" class="msg"></p>
+          </div>
+        </section>
+
+        <section class="view hidden" id="view-admin">
+          <div class="panel"><div class="panel-head"><span class="panel-title">Admin / Dashboard</span><button class="button secondary small" id="btn-admin-refresh" type="button">Atualizar</button></div><pre id="admin-dashboard" class="codeblock">Carregando...</pre></div>
+          <div class="panel"><div class="panel-head"><span class="panel-title">Usu?rios</span></div><div class="search-row"><input id="admin-user-q" class="input" placeholder="buscar"><button class="button secondary small" id="btn-admin-users" type="button">Buscar</button></div><div id="admin-users" class="codeblock" style="white-space:normal"></div></div>
+          <div class="panel"><div class="panel-head"><span class="panel-title">Den?ncias</span></div><div class="search-row"><select id="admin-report-status" class="input"><option value="">Todas</option><option value="pending">Pendentes</option><option value="resolved">Resolvidas</option><option value="rejected">Rejeitadas</option></select><button class="button secondary small" id="btn-admin-reports" type="button">Atualizar</button></div><div id="admin-reports" class="codeblock" style="white-space:normal"></div></div>
+          <div class="panel"><div class="panel-head"><span class="panel-title">Configura??es</span></div>
+            <div class="grid2"><label class="field"><span class="field-label">Nome</span><input id="ad_name" class="input"></label><label class="field"><span class="field-label">Idioma</span><input id="ad_lang" class="input"></label><label class="field"><span class="field-label">Timezone</span><input id="ad_tz" class="input"></label><label class="field"><span class="field-label">M?x chars</span><input id="ad_max" class="input" type="number"></label></div>
+            <label class="field"><span class="field-label">Descri??o</span><textarea id="ad_desc" class="input" rows="2"></textarea></label>
+            <label class="check-row"><input type="checkbox" id="ad_reg"><span>Registro p?blico</span></label>
+            <label class="check-row"><input type="checkbox" id="ad_fed"><span>Federa??o</span></label>
+            <label class="check-row"><input type="checkbox" id="ad_pub"><span>Inst?ncia p?blica</span></label>
+            <label class="check-row"><input type="checkbox" id="ad_stats"><span>Stats p?blicas</span></label>
+            <button class="button small" id="btn-admin-save-settings" type="button">Salvar</button>
+            <p id="admin-settings-msg" class="msg"></p>
+          </div>
+          <div class="panel"><div class="panel-head"><span class="panel-title">Federa??o / Diagn?stico</span></div><pre id="admin-federation" class="codeblock">Carregando...</pre></div>
+          <div class="panel"><div class="panel-head"><span class="panel-title">Auditoria</span><button class="button secondary small" id="btn-admin-audit" type="button">Atualizar</button></div><div id="admin-audit" class="codeblock" style="white-space:normal"></div></div>
+        </section>
+      </main>
+
+      <aside class="inspector" id="inspector">
+        <div class="inspector-head">
+          <span class="panel-title">Inspector</span>
+          <button class="icon-btn small" id="btn-close-inspector" type="button" aria-label="Fechar inspector">×</button>
+        </div>
+        <div class="inspector-section">
+          <div class="label">Sessão</div>
+          <pre id="inspect-session" class="codeblock">não autenticado</pre>
+        </div>
+        <div class="inspector-section">
+          <div class="label">Instância (discovery)</div>
+          <pre id="inspect-discovery" class="codeblock">carregando...</pre>
+        </div>
+        <div class="inspector-section">
+          <div class="label">Objeto selecionado</div>
+          <pre id="inspect-object" class="codeblock">Clique em um post para inspecionar.</pre>
+        </div>
+        <div class="inspector-section">
+          <div class="label">Conversa / resposta</div>
+          <div id="inspect-thread" class="codeblock" style="white-space:normal">Selecione um post.</div>
+          <textarea id="inspect-reply-text" class="input" rows="3" placeholder="Responder ao post selecionado..." style="margin-top:8px"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="button small" id="btn-inspect-reply" type="button">Responder</button>
+            <button class="button secondary small" id="btn-inspect-refresh-thread" type="button">Atualizar thread</button>
+          </div>
+          <p id="inspect-reply-msg" class="msg" role="status" aria-live="polite"></p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Command palette -->
+  <div class="palette-overlay hidden" id="palette-overlay" aria-hidden="true">
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
+      <input id="palette-input" class="palette-input" type="text" placeholder="Digite um comando..." autocomplete="off">
+      <div id="palette-list" class="palette-list"></div>
+      <div class="palette-foot">Ctrl+K abrir/fechar · Enter executar · Esc fechar</div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

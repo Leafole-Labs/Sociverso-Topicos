@@ -1,0 +1,6 @@
+[
+  {"input": "#johndoe#example.com", "canonical": "#johndoe#example.com"},
+  {"input": "#John_Doe#Example.COM", "canonical": "#john_doe#example.com"},
+  {"input": "#a1b#social.example.org", "canonical": "#a1b#social.example.org"},
+  {"input": "#user.name-2#node.example", "canonical": "#user.name-2#node.example"}
+]
