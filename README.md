@@ -107,17 +107,17 @@ Cada cliente será gerado separadamente em sua própria pasta `Aplicação final
 
 ## Desenvolvimento
 
-O desenvolvimento segue etapas progressivas:
+O desenvolvimento segue etapas progressivas (estado atualizado com base no reposit?rio):
 
-1. Fundação (estrutura e arquitetura) — **concluída**
-2. Especificação do Sociverso — **concluída (rascunho consolidado v0.1)**
-3. Núcleo (Core)
-4. API HTTP
-5. Federação
-6. Tópicos K
-7. Tópicos A
-8. Sistema de build
-9. Testes e validação de compatibilidade
+1. Funda??o (estrutura e arquitetura) ? **conclu?da**
+2. Especifica??o do Sociverso ? **conclu?da (rascunho consolidado v0.1.0-draft)**
+3. N?cleo (Core) ? **conclu?da** (implementa??o de refer?ncia MVP em PHP: identidade, autentica??o/sess?es, armazenamento SQLite, ULIDs, Ed25519/JCS)
+4. API HTTP ? **conclu?da** (MVP `/api/v1`: status/setup, auth/sess?o, perfil, posts, timeline, follow, respostas/curtidas/reposts, administra??o/modera??o/auditoria, contrato de erros)
+5. Federa??o ? **parcialmente conclu?da** (descoberta `.well-known`, envelopes assinados, inbox, processamento de atividades sociais b?sicas e entrega best-effort; falta comprova??o E2E entre 2 inst?ncias independentes, fila/retry robusto e valida??o de compatibilidade completa)
+6. T?picos K ? **conclu?da** (cliente web independente, consome a mesma API; feed/perfil/pessoas/configura??es, intera??es sociais, setup/admin)
+7. T?picos A ? **conclu?da** (cliente web independente, consome a mesma API; feed/perfil/pessoas/configura??es, intera??es sociais, setup/admin)
+8. Sistema de build ? **conclu?da** (`build.py` + wrappers `build.bat`/`build.sh`; builds separados para K/A)
+9. Testes e valida??o de compatibilidade ? **parcialmente conclu?da** (testes automatizados de core/API/admin/setup e smoke checks; falta su?te de conformidade completa e valida??o de interoperabilidade federada ponta a ponta)
 
 ## Licença
 
