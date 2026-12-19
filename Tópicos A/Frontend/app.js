@@ -30,6 +30,7 @@
   }
 
   function showView(name) {
+    try { if(name==='notifications') loadNotifications(); if(name==='settings'){ loadDrafts(); loadCollections(); } } catch(e){}
     currentView = name;
     all('.view').forEach(function(v){ v.classList.add('hidden'); });
     var el = $('view-' + name); if (el) el.classList.remove('hidden');
@@ -128,13 +129,18 @@
 
   function postActionBar(p) {
     var c = p.counts || {likes:0,reposts:0,replies:0};
-    var liked = !!p.liked_by_me; var reposted = !!p.reposted_by_me;
-    var canDelete = me && me.handle === p.actor;
+    var liked = !!p.liked_by_me; var reposted = !!p.reposted_by_me; var faved = !!p.favorited_by_me;
+    var canOwner = me && me.handle === p.actor;
     return '<div class="post-actions">' +
-      '<button class="action-btn" data-open="'+esc(p.id)+'" type="button" title="Responder">💬 <span>'+c.replies+'</span></button>' +
-      '<button class="action-btn'+(reposted?' active':'')+'" data-repost="'+esc(p.id)+'" data-state="'+(reposted?'1':'0')+'" type="button" title="Repostar">🔁 <span>'+c.reposts+'</span></button>' +
-      '<button class="action-btn'+(liked?' active':'')+'" data-like="'+esc(p.id)+'" data-state="'+(liked?'1':'0')+'" type="button" title="Curtir">❤ <span>'+c.likes+'</span></button>' +
-      (canDelete ? '<button class="action-btn danger" data-del="'+esc(p.id)+'" type="button" title="Excluir">🗑</button>' : '') +
+      '<button class="action-btn" data-open="'+esc(p.id)+'" type="button" title="Responder">?? <span>'+c.replies+'</span></button>' +
+      '<button class="action-btn'+(reposted?' active':'')+'" data-repost="'+esc(p.id)+'" data-state="'+(reposted?'1':'0')+'" type="button" title="Repostar">?? <span>'+c.reposts+'</span></button>' +
+      '<button class="action-btn'+(liked?' active':'')+'" data-like="'+esc(p.id)+'" data-state="'+(liked?'1':'0')+'" type="button" title="Curtir">? <span>'+c.likes+'</span></button>' +
+      '<button class="action-btn'+(faved?' active':'')+'" data-fav="'+esc(p.id)+'" data-state="'+(faved?'1':'0')+'" type="button" title="Favoritar">?</button>' +
+      '<button class="action-btn" data-bookmark="'+esc(p.id)+'" type="button" title="Salvar em cole??o">??</button>' +
+      '<button class="action-btn" data-quote="'+esc(p.id)+'" type="button" title="Citar">?</button>' +
+      (canOwner ? '<button class="action-btn" data-edit="'+esc(p.id)+'" type="button" title="Editar">?</button>' : '') +
+      (canOwner ? '<button class="action-btn" data-pin="'+esc(p.id)+'" type="button" title="Fixar">??</button>' : '') +
+      (canOwner ? '<button class="action-btn danger" data-del="'+esc(p.id)+'" type="button" title="Excluir">??</button>' : '') +
     '</div>';
   }
 
@@ -164,6 +170,36 @@
     all('[data-repost]', container).forEach(function(btn){ btn.addEventListener('click', function(e){ e.stopPropagation(); if(!token){ alert('Entre para repostar.'); return; }
       var id=btn.getAttribute('data-repost'); var on=btn.getAttribute('data-state')==='1';
       api('/posts/'+encodeURIComponent(id)+'/repost', {method: on?'DELETE':'POST', body:'{}'}).then(function(){ refresh(); }).catch(function(err){ alert(err.message); });
+    }); });
+    all('[data-edit]', container).forEach(function(btn){ btn.addEventListener('click', function(e){ e.stopPropagation(); if(!token) return;
+      var id=btn.getAttribute('data-edit'); var t=prompt('Editar publica??o (novo texto):'); if(t==null) return;
+      api('/posts/'+encodeURIComponent(id), {method:'PATCH', body:JSON.stringify({text:t})}).then(function(){ refresh(); }).catch(function(err){ alert(err.message); });
+    }); });
+    all('[data-bookmark]', container).forEach(function(btn){ btn.addEventListener('click', function(e){ e.stopPropagation(); if(!token){ alert('Entre para salvar.'); return; }
+      var id=btn.getAttribute('data-bookmark'); var cid=prompt('ID da cole??o (veja em Configura??es > Cole??es):'); if(!cid) return;
+      api('/collections/'+encodeURIComponent(cid.trim())+'/items', {method:'POST', body:JSON.stringify({post_id:id})}).then(function(){ alert('Salvo na cole??o.'); }).catch(function(err){ alert(err.message); });
+    }); });
+    all('[data-quote]', container).forEach(function(btn){ btn.addEventListener('click', function(e){ e.stopPropagation(); if(!token){ alert('Entre para citar.'); return; }
+      var id=btn.getAttribute('data-quote'); var t=prompt('Coment?rio da cita??o:'); if(t==null) return;
+      api('/posts', {method:'POST', body:JSON.stringify({text:t, visibility:'public', quote_of:id})}).then(function(){ refresh(); }).catch(function(err){ alert(err.message); });
+    }); });
+    all('[data-pin]', container).forEach(function(btn){ btn.addEventListener('click', function(e){ e.stopPropagation(); if(!token) return;
+      var id=btn.getAttribute('data-pin');
+      api('/posts/'+encodeURIComponent(id)+'/pin', {method:'POST', body:'{}'}).then(function(){ alert('Publica??o fixada.'); refresh(); }).catch(function(err){
+        api('/posts/'+encodeURIComponent(id)+'/pin', {method:'DELETE'}).then(function(){ alert('Publica??o desafixada.'); refresh(); }).catch(function(err2){ alert(err.message); });
+      });
+    }); });
+    all('[data-vote-post]', container).forEach(function(btn){ btn.addEventListener('click', function(e){ e.stopPropagation(); if(!token){ alert('Entre para votar.'); return; }
+      var id=btn.getAttribute('data-vote-post'); var idx=parseInt(btn.getAttribute('data-vote-idx'),10);
+      api('/posts/'+encodeURIComponent(id)+'/vote', {method:'POST', body:JSON.stringify({option_index:idx})}).then(function(){ refresh(); }).catch(function(err){ alert(err.message); });
+    }); });
+    all('[data-close-poll]', container).forEach(function(btn){ btn.addEventListener('click', function(e){ e.stopPropagation(); if(!token) return;
+      var id=btn.getAttribute('data-close-poll'); if(!confirm('Encerrar enquete?')) return;
+      api('/posts/'+encodeURIComponent(id)+'/poll/close', {method:'POST', body:'{}'}).then(function(){ refresh(); }).catch(function(err){ alert(err.message); });
+    }); });
+    all('[data-fav]', container).forEach(function(btn){ btn.addEventListener('click', function(e){ e.stopPropagation(); if(!token){ alert('Entre para favoritar.'); return; }
+      var id=btn.getAttribute('data-fav'); var on=btn.getAttribute('data-state')==='1';
+      api('/posts/'+encodeURIComponent(id)+'/favorite', {method: on?'DELETE':'POST', body:'{}'}).then(function(){ refresh(); }).catch(function(err){ alert(err.message); });
     }); });
     all('[data-del]', container).forEach(function(btn){ btn.addEventListener('click', function(e){ e.stopPropagation(); var id=btn.getAttribute('data-del'); if(!confirm('Excluir esta publicação?')) return;
       api('/posts/'+encodeURIComponent(id), {method:'DELETE'}).then(function(){ refresh(); loadMyProfile(); }).catch(function(err){ alert(err.message); });
@@ -302,6 +338,72 @@
   async function loadAdminAll(){ loadAdminDashboard(); loadAdminUsers(); loadAdminReports(); loadAdminSettings(); loadAdminFederation(); loadAdminAudit(); }
 
 
+
+  function loadNotifications(){
+    if(!token) { var el=$('notifications-list'); if(el) el.innerHTML='<div class="empty-state">Entre para ver notifica??es.</div>'; return; }
+    api('/notifications').then(function(data){
+      var items=data.items||[]; var el=$('notifications-list'); if(!el) return;
+      if(!items.length){ el.innerHTML='<div class="empty-state">Nenhuma notifica??o.</div>'; return; }
+      el.innerHTML = items.map(function(n){
+        var label = n.type==='mention'?'mencionou voc?':(n.type==='like'?'curtiu sua publica??o':(n.type==='repost'?'repostou sua publica??o':n.type));
+        return '<div class="post" style="cursor:default"><div class="post-content"><div class="post-meta"><span class="post-author">'+esc(n.actor_handle||'')+'</span> <span>'+esc(label)+'</span> <span class="post-time">'+esc(fmtDate(n.created_at))+'</span> '+(n.read?'<span class="badge">lida</span>':'<span class="badge">nova</span>')+'</div>'+(n.object_id?'<div class="post-replying">Objeto: '+esc(n.object_id)+'</div>':'')+'<div class="post-actions"><button class="action-btn" data-notif-read="'+esc(n.id)+'" type="button">Marcar lida</button><button class="action-btn danger" data-notif-del="'+esc(n.id)+'" type="button">Excluir</button></div></div></div>';
+      }).join('');
+      all('[data-notif-read]', el).forEach(function(btn){ btn.addEventListener('click', function(){ api('/notifications/'+encodeURIComponent(btn.getAttribute('data-notif-read'))+'/read',{method:'POST',body:'{}'}).then(loadNotifications); }); });
+      all('[data-notif-del]', el).forEach(function(btn){ btn.addEventListener('click', function(){ api('/notifications/'+encodeURIComponent(btn.getAttribute('data-notif-del')),{method:'DELETE'}).then(loadNotifications); }); });
+    }).catch(function(e){ var el=$('notifications-list'); if(el) el.innerHTML='<div class="empty-state">Erro: '+esc(e.message)+'</div>'; });
+  }
+
+  function searchHashtag(){
+    var q = ($('hashtag-input').value||'').trim().replace(/^#/, '');
+    if(!q) return;
+    api('/search/hashtag?tag='+encodeURIComponent(q)).then(function(data){
+      var items=data.items||[]; var el=$('hashtag-results'); if(!el) return;
+      if(!items.length){ el.innerHTML='<div class="empty-state">Nenhuma publica??o para #'+esc(q)+'</div>'; return; }
+      el.innerHTML = items.map(function(p){ return postHtml(p,{clickable:true}); }).join('');
+      bindPostActions(el, function(){ searchHashtag(); });
+    }).catch(function(e){ var el=$('hashtag-results'); if(el) el.innerHTML='<div class="empty-state">Erro: '+esc(e.message)+'</div>'; });
+  }
+
+  function saveDraftFromComposer(){
+    if(!token){ alert('Entre para salvar rascunho.'); return; }
+    var text=$('post-text').value||''; var visibility=$('post-visibility').value||'public';
+    api('/drafts',{method:'POST',body:JSON.stringify({text:text,visibility:visibility})}).then(function(){ setMsg('composer-msg','Rascunho salvo.','ok'); loadDrafts(); }).catch(function(e){ setMsg('composer-msg',e.message,'error'); });
+  }
+  function loadDrafts(){
+    if(!token) return;
+    api('/drafts').then(function(data){
+      var items=data.items||[]; var el=$('drafts-list'); if(!el) return;
+      if(!items.length){ el.innerHTML='<div class="empty-state">Nenhum rascunho.</div>'; return; }
+      el.innerHTML = items.map(function(d){ return '<div class="post" style="cursor:default"><div class="post-content"><div class="post-meta"><span class="post-time">'+esc(fmtDate(d.updated_at))+'</span> <span class="badge">'+esc(d.visibility||'')+'</span></div><p class="post-text">'+esc(d.text||'')+'</p><div class="post-actions"><button class="action-btn" data-draft-load="'+esc(d.id)+'" data-draft-text="'+esc(d.text||'')+'" data-draft-vis="'+esc(d.visibility||'public')+'" type="button">Carregar</button><button class="action-btn danger" data-draft-del="'+esc(d.id)+'" type="button">Excluir</button></div></div></div>'; }).join('');
+      all('[data-draft-load]', el).forEach(function(btn){ btn.addEventListener('click', function(){ $('post-text').value = btn.getAttribute('data-draft-text')||''; $('post-visibility').value = btn.getAttribute('data-draft-vis')||'public'; updateCharCount(); showView('feed'); setMsg('composer-msg','Rascunho carregado.','ok'); }); });
+      all('[data-draft-del]', el).forEach(function(btn){ btn.addEventListener('click', function(){ api('/drafts/'+encodeURIComponent(btn.getAttribute('data-draft-del')),{method:'DELETE'}).then(loadDrafts); }); });
+    }).catch(function(e){ var el=$('drafts-list'); if(el) el.innerHTML='<div class="empty-state">Erro: '+esc(e.message)+'</div>'; });
+  }
+
+  function loadCollections(){
+    if(!token) return;
+    api('/collections').then(function(data){
+      var items=data.items||[]; var el=$('collections-list'); if(!el) return;
+      if(!items.length){ el.innerHTML='<div class="empty-state">Nenhuma cole??o.</div>'; return; }
+      el.innerHTML = items.map(function(c){ return '<div class="post" style="cursor:default"><div class="post-content"><div class="post-meta"><span class="post-author">'+esc(c.name)+'</span> <span class="post-time">'+esc(fmtDate(c.updated_at||c.created_at))+'</span></div><div class="post-actions"><button class="action-btn" data-col-open="'+esc(c.id)+'" type="button">Abrir</button><button class="action-btn" data-col-rename="'+esc(c.id)+'" type="button">Renomear</button><button class="action-btn danger" data-col-del="'+esc(c.id)+'" type="button">Excluir</button></div><div id="col-items-'+esc(c.id)+'"></div></div></div>'; }).join('');
+      all('[data-col-open]', el).forEach(function(btn){ btn.addEventListener('click', function(){ openCollection(btn.getAttribute('data-col-open')); }); });
+      all('[data-col-rename]', el).forEach(function(btn){ btn.addEventListener('click', function(){ var name=prompt('Novo nome:'); if(!name) return; api('/collections/'+encodeURIComponent(btn.getAttribute('data-col-rename')),{method:'PATCH',body:JSON.stringify({name:name})}).then(loadCollections); }); });
+      all('[data-col-del]', el).forEach(function(btn){ btn.addEventListener('click', function(){ if(!confirm('Excluir cole??o?')) return; api('/collections/'+encodeURIComponent(btn.getAttribute('data-col-del')),{method:'DELETE'}).then(loadCollections); }); });
+    }).catch(function(e){ var el=$('collections-list'); if(el) el.innerHTML='<div class="empty-state">Erro: '+esc(e.message)+'</div>'; });
+  }
+  function createCollection(){
+    if(!token){ alert('Entre para criar cole??o.'); return; }
+    var name = ($('collection-name').value||'').trim(); if(!name){ alert('Nome obrigat?rio.'); return; }
+    api('/collections',{method:'POST',body:JSON.stringify({name:name})}).then(function(){ $('collection-name').value=''; loadCollections(); }).catch(function(e){ alert(e.message); });
+  }
+  function openCollection(id){
+    api('/collections/'+encodeURIComponent(id)+'/items').then(function(data){
+      var items=data.items||[]; var el=$('col-items-'+id); if(!el) return;
+      if(!items.length){ el.innerHTML='<div class="empty-state">Cole??o vazia.</div>'; return; }
+      el.innerHTML = items.map(function(p){ return postHtml(p,{clickable:true}); }).join('') + '<div class="muted" style="padding:8px 0">Use o bot?o de contexto do post para remover (via API: DELETE /collections/:id/items/:postId).</div>';
+      bindPostActions(el, function(){ openCollection(id); });
+    }).catch(function(e){ alert(e.message); });
+  }
   function bind() {
     $('btn-theme').addEventListener('click', function(){ theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); });
     $('btn-open-compose').addEventListener('click', function(){ showView('feed'); var t=$('post-text'); if(t) t.focus(); });
@@ -321,6 +423,13 @@
     $('lookup-handle').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); lookupProfile(); } });
     document.addEventListener('click', function(e){ var go=e.target.closest('[data-go]'); if(go) showView(go.getAttribute('data-go')); });
     $('btn-thread-back').addEventListener('click', function(){ showView('feed'); });
+    var bn=$('btn-notif-readall'); if(bn) bn.addEventListener('click', function(){ if(!token) return; api('/notifications/read-all',{method:'POST',body:'{}'}).then(loadNotifications).catch(function(e){alert(e.message);}); });
+    var bh=$('btn-search-hashtag'); if(bh) bh.addEventListener('click', searchHashtag);
+    var hi=$('hashtag-input'); if(hi) hi.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); searchHashtag(); }});
+    var bds=$('btn-draft-save'); if(bds) bds.addEventListener('click', saveDraftFromComposer);
+    var bdl=$('btn-draft-load'); if(bdl) bdl.addEventListener('click', loadDrafts);
+    var bcc=$('btn-collection-create'); if(bcc) bcc.addEventListener('click', createCollection);
+    var bcr=$('btn-collection-refresh'); if(bcr) bcr.addEventListener('click', loadCollections);
     const setupBtn = $('btn-run-setup'); if (setupBtn) setupBtn.addEventListener('click', runSetup);
     const bu = $('btn-admin-users'); if (bu) bu.addEventListener('click', loadAdminUsers);
     const br = $('btn-admin-reports'); if (br) br.addEventListener('click', loadAdminReports);

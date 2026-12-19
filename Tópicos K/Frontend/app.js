@@ -237,17 +237,38 @@
       const c = p.counts || {likes:0,reposts:0,replies:0};
       const liked = !!p.liked_by_me;
       const reposted = !!p.reposted_by_me;
+      const faved = !!p.favorited_by_me;
       const replyTo = p.in_reply_to ? `<span class="badge">resposta</span>` : '';
+      const edited = p.edited_at ? `<span class="badge">editado</span>` : '';
+      const quote = p.quote ? `<div class="quote-block"><div class="muted">${esc(p.quote.actor||'')}</div><div>${esc((p.quote.content&&p.quote.content.text)||'')}</div></div>` : (p.content&&p.content.quote_of ? `<div class="quote-block"><div class="muted">Cita??o</div><div>${esc(String(p.content.quote_of))}</div></div>` : '');
+      let pollHtml = '';
+      if (p.poll && Array.isArray(p.poll.options)) {
+        const total = p.poll.total_votes||0;
+        pollHtml = '<div class="poll-block">' + p.poll.options.map((opt,i)=>{
+          const cnt = (p.poll.counts && p.poll.counts[i]!=null) ? p.poll.counts[i] : null;
+          const pct = (cnt!=null && total>0) ? Math.round((cnt*100)/total) : 0;
+          const mine = p.poll.my_vote===i;
+          if (p.poll.closed || (p.poll.my_vote!==null && p.poll.my_vote!==undefined)) return `<div class="poll-option ${mine?'mine':''}">${esc(opt)} ${cnt!=null?`(${cnt} ? ${pct}%)`:''}</div>`;
+          return `<button class="link-btn" data-vote-post="${esc(p.id)}" data-vote-idx="${i}" type="button">${esc(opt)}</button>`;
+        }).join('') + `<div class="muted">${total} voto(s) ${p.poll.closed?'? encerrada':''} ${(me && me.handle===p.actor && !p.poll.closed)?`<button class="link-btn" data-close-poll="${esc(p.id)}" type="button">encerrar</button>`:''}</div></div>`;
+      }
+      const canOwner = me && me.handle === p.actor;
       return `<article class="post ${selected?'selected':''}" data-post-id="${esc(p.id)}">
         <div class="post-top">
-          <div class="post-meta"><span class="post-author">${esc(name)}</span><span>${esc(p.actor)}</span><span>·</span><span>${esc(fmtDate(p.created_at))}</span><span class="badge">${esc(visLabel(p.visibility))}</span>${replyTo}</div>
-          ${canDelete ? `<button class="link-btn" data-del="${esc(p.id)}" type="button">excluir</button>` : ''}
+          <div class="post-meta"><span class="post-author">${esc(name)}</span><span>${esc(p.actor)}</span><span>?</span><span>${esc(fmtDate(p.created_at))}</span><span class="badge">${esc(visLabel(p.visibility))}</span>${replyTo}${edited}</div>
+          ${canOwner ? `<button class="link-btn" data-del="${esc(p.id)}" type="button">excluir</button>` : ''}
         </div>
         <p class="post-text">${esc((p.content&&p.content.text)||'')}</p>
+        ${quote}
+        ${pollHtml}
         <div class="post-actions">
           <button class="link-btn" data-thread="${esc(p.id)}" type="button">conversa (${c.replies})</button>
           <button class="link-btn ${reposted?'active':''}" data-repost="${esc(p.id)}" data-state="${reposted?'1':'0'}" type="button">repost (${c.reposts})</button>
           <button class="link-btn ${liked?'active':''}" data-like="${esc(p.id)}" data-state="${liked?'1':'0'}" type="button">curtir (${c.likes})</button>
+          <button class="link-btn ${faved?'active':''}" data-fav="${esc(p.id)}" data-state="${faved?'1':'0'}" type="button">favoritar</button>
+          <button class="link-btn" data-quote="${esc(p.id)}" type="button">citar</button>
+          ${canOwner ? `<button class="link-btn" data-edit="${esc(p.id)}" type="button">editar</button>` : ''}
+          ${canOwner ? `<button class="link-btn" data-pin="${esc(p.id)}" type="button">fixar</button>` : ''}
         </div>
       </article>`;
     }
@@ -313,6 +334,39 @@
         const id = btn.getAttribute('data-repost'); const on = btn.getAttribute('data-state')==='1';
         try { await (on ? this.api.del('/posts/'+encodeURIComponent(id)+'/repost') : this.api.post('/posts/'+encodeURIComponent(id)+'/repost',{})); await this.loadFeed(); await this.refreshSelected(id); }
         catch(err){ alert(err.message); }
+      }));
+      $$('#feed-list [data-fav]').forEach(btn => btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (!this.store.get('token')) { alert('Entre para favoritar.'); return; }
+        const id = btn.getAttribute('data-fav'); const on = btn.getAttribute('data-state')==='1';
+        try { await (on ? this.api.del('/posts/'+encodeURIComponent(id)+'/favorite') : this.api.post('/posts/'+encodeURIComponent(id)+'/favorite',{})); await this.loadFeed(); }
+        catch(err){ alert(err.message); }
+      }));
+      $$('#feed-list [data-edit]').forEach(btn => btn.addEventListener('click', async (e) => {
+        e.stopPropagation(); if (!this.store.get('token')) return;
+        const id = btn.getAttribute('data-edit'); const t = prompt('Editar publica??o:'); if (t==null) return;
+        try { await this.api.patch('/posts/'+encodeURIComponent(id), {text:t}); await this.loadFeed(); } catch(err){ alert(err.message); }
+      }));
+      $$('#feed-list [data-quote]').forEach(btn => btn.addEventListener('click', async (e) => {
+        e.stopPropagation(); if (!this.store.get('token')) { alert('Entre para citar.'); return; }
+        const id = btn.getAttribute('data-quote'); const t = prompt('Coment?rio da cita??o:'); if (t==null) return;
+        try { await this.api.post('/posts', {text:t, visibility:'public', quote_of:id}); await this.loadFeed(); } catch(err){ alert(err.message); }
+      }));
+      $$('#feed-list [data-pin]').forEach(btn => btn.addEventListener('click', async (e) => {
+        e.stopPropagation(); if (!this.store.get('token')) return;
+        const id = btn.getAttribute('data-pin');
+        try { await this.api.post('/posts/'+encodeURIComponent(id)+'/pin',{}); alert('Fixado.'); await this.loadFeed(); }
+        catch(err){ try { await this.api.del('/posts/'+encodeURIComponent(id)+'/pin'); alert('Desafixado.'); await this.loadFeed(); } catch(e2){ alert(err.message); } }
+      }));
+      $$('#feed-list [data-vote-post]').forEach(btn => btn.addEventListener('click', async (e) => {
+        e.stopPropagation(); if (!this.store.get('token')) { alert('Entre para votar.'); return; }
+        const id = btn.getAttribute('data-vote-post'); const idx = parseInt(btn.getAttribute('data-vote-idx'),10);
+        try { await this.api.post('/posts/'+encodeURIComponent(id)+'/vote',{option_index:idx}); await this.loadFeed(); } catch(err){ alert(err.message); }
+      }));
+      $$('#feed-list [data-close-poll]').forEach(btn => btn.addEventListener('click', async (e) => {
+        e.stopPropagation(); if (!this.store.get('token')) return;
+        const id = btn.getAttribute('data-close-poll'); if(!confirm('Encerrar enquete?')) return;
+        try { await this.api.post('/posts/'+encodeURIComponent(id)+'/poll/close',{}); await this.loadFeed(); } catch(err){ alert(err.message); }
       }));
       $$('#feed-list [data-thread]').forEach(btn => btn.addEventListener('click', async (e) => {
         e.stopPropagation();

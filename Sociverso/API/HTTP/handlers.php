@@ -172,24 +172,69 @@ function note_to_api(array $obj, ?array $actorRow = null, ?array $viewer = null)
     $replies = $pdo->prepare("SELECT COUNT(*) c FROM objects WHERE type='Note' AND deleted_at IS NULL AND json_extract(content_json,'$.in_reply_to')=?");
     $replies->execute([$obj['id']]);
     $repliesCount = (int)($replies->fetch()['c'] ?? 0);
-    $likedByMe = false; $repostedByMe = false;
+    $likedByMe = false; $repostedByMe = false; $favoritedByMe = false;
     $viewerHandle = $viewer ? ('#'.$viewer['username_norm'].'#'.$viewer['domain_norm']) : null;
     if ($viewerHandle) {
         $s=$pdo->prepare('SELECT 1 FROM likes WHERE object_id=? AND actor_handle=? LIMIT 1'); $s->execute([$obj['id'],$viewerHandle]); $likedByMe=(bool)$s->fetch();
         $s=$pdo->prepare('SELECT 1 FROM reposts WHERE object_id=? AND actor_handle=? LIMIT 1'); $s->execute([$obj['id'],$viewerHandle]); $repostedByMe=(bool)$s->fetch();
+        try { $s=$pdo->prepare('SELECT 1 FROM favorites f JOIN users u ON u.id=f.user_id WHERE f.object_id=? AND u.username_norm=? AND u.domain_norm=? LIMIT 1'); $s->execute([$obj['id'],$viewer['username_norm'],$viewer['domain_norm']]); $favoritedByMe=(bool)$s->fetch(); } catch (Throwable $e) { $favoritedByMe=false; }
     }
+    $quote = null;
+    $quoteOf = $content['quote_of'] ?? null;
+    if (is_string($quoteOf) && $quoteOf !== '') {
+        try {
+            $qs=$pdo->prepare("SELECT id,actor_handle,content_json,visibility,created_at,deleted_at,type FROM objects WHERE id=? LIMIT 1");
+            $qs->execute([$quoteOf]); $q=$qs->fetch();
+            if ($q && $q['type']==='Note' && empty($q['deleted_at'])) {
+                $qc = json_decode($q['content_json'] ?? '{}', true) ?: [];
+                $quote = ['id'=>$q['id'],'actor'=>$q['actor_handle'],'created_at'=>$q['created_at'],'visibility'=>$q['visibility'],'content'=>$qc];
+            }
+        } catch (Throwable $e) { $quote=null; }
+    }
+    $poll = null;
+    try {
+        $ps=$pdo->prepare('SELECT * FROM polls WHERE object_id=? LIMIT 1'); $ps->execute([$obj['id']]); $prow=$ps->fetch();
+        if ($prow) {
+            $opts = json_decode($prow['options_json'] ?? '[]', true) ?: [];
+            $counts = array_fill(0, count($opts), 0);
+            $vs=$pdo->prepare('SELECT option_index, COUNT(*) c FROM poll_votes WHERE object_id=? GROUP BY option_index'); $vs->execute([$obj['id']]);
+            foreach($vs->fetchAll() as $vr){ $i=(int)$vr['option_index']; if(isset($counts[$i])) $counts[$i]=(int)$vr['c']; }
+            $myVote = null;
+            if ($viewerHandle) {
+                // need user id; resolve from viewer
+                $vu=$pdo->prepare('SELECT id FROM users WHERE username_norm=? AND domain_norm=? LIMIT 1'); $vu->execute([$viewer['username_norm'],$viewer['domain_norm']]); $vurow=$vu->fetch();
+                if ($vurow) { $mv=$pdo->prepare('SELECT option_index FROM poll_votes WHERE object_id=? AND user_id=? LIMIT 1'); $mv->execute([$obj['id'],$vurow['id']]); $mvr=$mv->fetch(); if($mvr) $myVote=(int)$mvr['option_index']; }
+            }
+            $closed = false;
+            if (!empty($prow['closes_at'])) { $closed = strtotime($prow['closes_at']) <= time(); }
+            $showResults = ((int)$prow['results_public']===1) || $closed || ($myVote !== null) || ($viewerHandle && $viewerHandle === $obj['actor_handle']);
+            $poll = [
+                'options'=>$opts,
+                'counts'=>$showResults ? $counts : null,
+                'total_votes'=>array_sum($counts),
+                'closes_at'=>$prow['closes_at'],
+                'results_public'=>((int)$prow['results_public']===1),
+                'closed'=>$closed,
+                'my_vote'=>$myVote,
+            ];
+        }
+    } catch (Throwable $e) { $poll=null; }
     $out = [
         'id' => $obj['id'],
         'type' => $obj['type'],
         'actor' => $obj['actor_handle'],
         'created_at' => $obj['created_at'],
         'updated_at' => $obj['updated_at'] ?? null,
+        'edited_at' => $obj['edited_at'] ?? null,
         'visibility' => $obj['visibility'],
         'in_reply_to' => $content['in_reply_to'] ?? null,
         'content' => $content,
+        'quote' => $quote,
+        'poll' => $poll,
         'counts' => ['likes'=>$likesCount,'reposts'=>$repostsCount,'replies'=>$repliesCount],
         'liked_by_me' => $likedByMe,
         'reposted_by_me' => $repostedByMe,
+        'favorited_by_me' => $favoritedByMe,
     ];
     if ($actorRow) {
         $out['actor_profile'] = user_public($actorRow);
@@ -246,11 +291,38 @@ function create_post(): never {
     $id = Ulid::generate();
     $now = \Sociverso\Core\now_utc();
     $actorHandle = '#'.$row['username_norm'].'#'.$row['domain_norm'];
-    $content = ['text'=>$text,'in_reply_to'=>$b['in_reply_to'] ?? null,'attachments'=>[]];
+    $quoteOf = isset($b['quote_of']) && is_string($b['quote_of']) && trim($b['quote_of']) !== '' ? Ulid::normalize(trim($b['quote_of'])) : null;
+    if ($quoteOf) {
+        $qs = $pdo->prepare("SELECT id FROM objects WHERE id=? AND type='Note' AND deleted_at IS NULL LIMIT 1");
+        $qs->execute([$quoteOf]);
+        if (!$qs->fetch()) throw new ApiException('resource.not_found','Publica??o citada n?o encontrada.',404);
+    }
+    $content = ['text'=>$text,'in_reply_to'=>$b['in_reply_to'] ?? null,'quote_of'=>$quoteOf,'attachments'=>[]];
+    $poll = null;
+    if (isset($b['poll']) && is_array($b['poll'])) {
+        $p = $b['poll'];
+        $opts = array_values(array_filter(array_map(function($x){ return trim((string)$x); }, is_array($p['options'] ?? null) ? $p['options'] : []), function($x){ return $x !== ''; }));
+        if (count($opts) < 2 || count($opts) > 6) throw new ApiException('validation.invalid_field','Enquete deve ter entre 2 e 6 op??es.',422);
+        foreach ($opts as $o) { if (mb_strlen($o) > 120) throw new ApiException('validation.invalid_field','Op??o de enquete muito longa.',422); }
+        $closesAt = null;
+        if (!empty($p['closes_at'])) {
+            $ts = strtotime((string)$p['closes_at']);
+            if ($ts === false) throw new ApiException('validation.invalid_field','closes_at inv?lido.',422);
+            if ($ts <= time()) throw new ApiException('validation.invalid_field','closes_at deve ser no futuro.',422);
+            $closesAt = gmdate('Y-m-d\TH:i:s\Z', $ts);
+        }
+        $resultsPublic = array_key_exists('results_public',$p) ? (bool)$p['results_public'] : true;
+        $poll = ['options'=>$opts,'closes_at'=>$closesAt,'results_public'=>$resultsPublic];
+        $content['poll'] = ['options'=>$opts,'closes_at'=>$closesAt,'results_public'=>$resultsPublic];
+    }
     $pdo->beginTransaction();
     try {
         $pdo->prepare('INSERT INTO objects(id,type,actor_id,actor_handle,created_at,updated_at,visibility,to_json,cc_json,content_json,local,deleted_at) VALUES(?,?,?,?,?,?,?, ?,?,?,1,NULL)')
             ->execute([$id,'Note',$row['uid'],$actorHandle,$now,null,$visibility,json_encode($to,JSON_UNESCAPED_UNICODE),json_encode($cc,JSON_UNESCAPED_UNICODE),json_encode($content,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]);
+        if ($poll) {
+            $pdo->prepare('INSERT INTO polls(object_id,options_json,closes_at,results_public,created_at) VALUES(?,?,?,?,?)')
+                ->execute([$id, json_encode($poll['options'],JSON_UNESCAPED_UNICODE), $poll['closes_at'], $poll['results_public']?1:0, $now]);
+        }
         $activityId = Ulid::generate();
         $activity = [
             'id'=>$activityId,'type'=>'Create','actor'=>$actorHandle,'published'=>$now,'to'=>$to,'cc'=>$cc,
@@ -262,6 +334,8 @@ function create_post(): never {
             ->execute([$activityId,'Create',$row['uid'],$actorHandle,$now,json_encode($to),json_encode($cc),$id,'Note',json_encode($activity['object'],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),null,1,$now]);
         $pdo->commit();
     } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
+    try { index_post_terms($id, $text); } catch (Throwable $e) { /* non-fatal for legacy DBs */ }
+    try { notify_mentions_from_text($text, $actorHandle, $id); } catch (Throwable $e) { }
     $obj = $pdo->query("SELECT * FROM objects WHERE id=".$pdo->quote($id))->fetch();
     $user = find_user_by_handle($actorHandle);
     Response::json(['post' => note_to_api($obj, $user, ['username_norm'=>$row['username_norm'],'domain_norm'=>$row['domain_norm']])], 201);
@@ -313,34 +387,8 @@ function list_posts(): never {
 }
 
 function patch_post(string $postId): never {
-    $postId = Ulid::normalize($postId);
-    $row = Auth::requireUser();
-    $pdo = db();
-    $stmt = $pdo->prepare("SELECT * FROM objects WHERE id=? AND type='Note' AND deleted_at IS NULL LIMIT 1");
-    $stmt->execute([$postId]);
-    $obj = $stmt->fetch();
-    if (!$obj) throw new ApiException('resource.not_found','Publicação não encontrada.',404);
-    $actorHandle = '#'.$row['username_norm'].'#'.$row['domain_norm'];
-    if ($obj['actor_handle'] !== $actorHandle) throw new ApiException('auth.forbidden','Sem permissão.',403);
-    $b = body();
-    $content = json_decode($obj['content_json'] ?? '{}', true) ?: [];
-    if (array_key_exists('text', $b)) {
-        $text = trim((string)$b['text']);
-        if ($text === '' || mb_strlen($text) > 5000) throw new ApiException('validation.invalid_field','Texto inválido.',422);
-        $content['text'] = $text;
-    }
-    $now = \Sociverso\Core\now_utc();
-    $pdo->prepare('UPDATE objects SET content_json=?, updated_at=? WHERE id=?')->execute([json_encode($content,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),$now,$postId]);
-    $obj = $pdo->query("SELECT * FROM objects WHERE id=".$pdo->quote($postId))->fetch();
-    $user = find_user_by_handle($actorHandle);
-    // record Update activity
-    $activityId = Ulid::generate();
-    $to = json_decode($obj['to_json'] ?? '[]', true) ?: [];
-    $cc = json_decode($obj['cc_json'] ?? '[]', true) ?: [];
-    $activityObj = note_to_api($obj);
-    $pdo->prepare('INSERT INTO activities(id,type,actor_id,actor_handle,published,to_json,cc_json,object_id,object_type,object_json,target,local,processed_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$activityId,'Update',$row['uid'],$actorHandle,$now,json_encode($to),json_encode($cc),$postId,'Note',json_encode($activityObj,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),null,1,$now]);
-    Response::json(['post'=>note_to_api($obj,$user,['username_norm'=>$row['username_norm'],'domain_norm'=>$row['domain_norm']])]);
+    // Delegates to phase1 edit which records revision/history and indexes terms.
+    edit_post($postId);
 }
 
 function delete_post(string $postId): never {
@@ -396,6 +444,12 @@ function follow_user(): never {
     $activity = ['id'=>$activityId,'type'=>'Follow','actor'=>$actorHandle,'published'=>$now,'to'=>[$targetId->canonical],'object'=>$object];
     $pdo->prepare('INSERT INTO activities(id,type,actor_id,actor_handle,published,to_json,cc_json,object_id,object_type,object_json,target,local,processed_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$activityId,'Follow',$row['uid'],$actorHandle,$now,json_encode([$targetId->canonical]),'[]',$followId,'Follow',json_encode($object,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),$targetId->canonical,1,$now]);
+    // notify local target
+    try {
+        $targetUser = find_user_by_handle($targetId->canonical);
+        if ($targetUser) { create_notification($targetUser['id'], 'follow', $actorHandle, $followId, ['status'=>$status]); }
+    } catch (Throwable $e) { }
+
     $pdo->prepare('UPDATE follows SET activity_id=? WHERE id=?')->execute([$activityId,$followId]);
 
     // If remote target, try to deliver (basic)
@@ -768,6 +822,9 @@ function create_reply(string $postId): never {
     } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
     $obj = $pdo->query("SELECT * FROM objects WHERE id=".$pdo->quote($id))->fetch();
     $user = find_user_by_handle($actorHandle);
+    try { index_post_terms($id, $text); } catch (Throwable $e) { }
+    try { notify_post_owner($parent['id'], 'reply', $actorHandle); } catch (Throwable $e) { }
+    try { notify_mentions_from_text($text, $actorHandle, $id); } catch (Throwable $e) { }
     // best-effort federation to parent actor if remote
     try { $parentActor = $parent['actor_handle']; $cfg=cfg(); $localDomain=strtolower((string)$cfg['instance_domain']); $pid=Identity::parse($parentActor); if($pid->domainNorm!==$localDomain){ deliver_activity_to_remote_target($activity,$parentActor); } } catch(Throwable $e) { /* best effort */ }
     Response::json(['post'=>note_to_api($obj,$user,$viewer)],201);
@@ -856,6 +913,7 @@ function like_post(string $postId): never {
         $pdo->commit();
     } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
     try { $cfg=cfg(); $localDomain=strtolower((string)$cfg['instance_domain']); $pid=Identity::parse($post['actor_handle']); if($pid->domainNorm!==$localDomain){ deliver_activity_to_remote_target($activity,$post['actor_handle']); } } catch(Throwable $e) {}
+    try { notify_post_owner($post['id'], 'like', $actorHandle); } catch(Throwable $e) {}
     $obj = get_post_or_404($postId);
     Response::json(['ok'=>true,'post'=>note_to_api($obj, fetch_actor($obj['actor_handle']), $viewer)]);
 }
@@ -908,6 +966,7 @@ function repost_post(string $postId): never {
         $pdo->commit();
     } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
     try { $cfg=cfg(); $localDomain=strtolower((string)$cfg['instance_domain']); $pid=Identity::parse($post['actor_handle']); if($pid->domainNorm!==$localDomain){ deliver_activity_to_remote_target($activity,$post['actor_handle']); } } catch(Throwable $e) {}
+    try { notify_post_owner($post['id'], 'repost', $actorHandle); } catch(Throwable $e) {}
     $obj = get_post_or_404($postId);
     Response::json(['ok'=>true,'post'=>note_to_api($obj, fetch_actor($obj['actor_handle']), $viewer)]);
 }

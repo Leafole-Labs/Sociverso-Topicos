@@ -147,3 +147,9 @@ Ver [FEDERATION.md](FEDERATION.md). Toda atividade federada chega em envelope as
 - `Announce` com `object` = ID do objeto repostado (refer?ncia, sem c?pia).
 - `Undo` com `object` contendo atividade `Like` ou `Announce` desfaz a intera??o.
 - `Delete` remove objeto pr?prio (inclui resposta).
+
+
+## Nota de implementa??o (Fase 1, local)
+- `Update` ? registrada localmente para edi??es de Note (com hist?rico/revis?o no armazenamento local).
+- Cita??o (`quote_of`), pin, favoritos, cole??es, rascunhos, votos de enquete e notifica??es s?o recursos locais da API nesta fase.
+- **Sem suporte federado declarado/validado** para essas extens?es nesta fase; atividades federadas novas/ajustes de interoperabilidade ficam para fase posterior.

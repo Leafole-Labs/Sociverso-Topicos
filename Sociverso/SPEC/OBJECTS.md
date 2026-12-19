@@ -168,3 +168,57 @@ Implementações DEVEM validar:
 ## Intera??es (MVP)
 - `Note.content.in_reply_to`: ID do objeto pai quando a nota ? uma resposta.
 - Leitura de posts pela API inclui `in_reply_to`, `counts` (`likes`, `reposts`, `replies`) e flags do viewer (`liked_by_me`, `reposted_by_me`).
+
+
+## 11. Extens?es sociais da Fase 1 (implementadas localmente, draft)
+
+Estas extens?es est?o implementadas na API/local storage da vers?o de refer?ncia. **N?o declarar interoperabilidade federada completa** para elas sem valida??o E2E entre inst?ncias.
+
+### 11.1 Note (campos adicionais)
+- `content.quote_of` (string ULID, opcional): ID da publica??o citada. Diferente de repost; a cita??o ? uma Note pr?pria com refer?ncia.
+- `edited_at` (datetime UTC, opcional): data da ?ltima edi??o local.
+- `poll` (objeto, opcional, no conte?do/objeto de enquete): `{ options: string[2..6], closes_at?: datetime UTC, results_public: boolean }`.
+
+Leitura de posts pela API inclui tamb?m: `edited_at`, `quote` (resumo embutido da nota citada, quando resolvida), `poll` (estado da enquete com `options`, `counts` quando vis?vel, `total_votes`, `closes_at`, `results_public`, `closed`, `my_vote`), `favorited_by_me`.
+
+### 11.2 Revis?es de publica??o
+- Tabela/recurso local `object_revisions`: hist?rico de revis?es (`object_id`, `revision_no`, `editor_handle`, `content_json`, `visibility`, `created_at`).
+- Endpoint: `GET /api/v1/posts/:id/revisions`.
+
+### 11.3 Publica??es fixadas
+- Recurso local por usu?rio (`pinned_posts`), limite padr?o 3.
+- Endpoints: `POST/DELETE /api/v1/posts/:id/pin`, `GET /api/v1/profiles/:handle/pins`.
+
+### 11.4 Favoritos (privados)
+- Recurso privado por usu?rio (`favorites`), sem confundir com Like.
+- Endpoints: `POST/DELETE /api/v1/posts/:id/favorite`, `GET /api/v1/favorites`.
+
+### 11.5 Cole??es/marcadores (privados)
+- Cole??es privadas (`bookmark_collections`) e itens (`bookmark_items`).
+- Endpoints: `POST/GET /api/v1/collections`, `PATCH/DELETE /api/v1/collections/:id`, `POST/GET /api/v1/collections/:id/items`, `DELETE /api/v1/collections/:id/items/:postId`.
+
+### 11.6 Rascunhos (privados)
+- `drafts`: conte?do n?o publicado; nenhuma atividade federada antes da publica??o efetiva.
+- Endpoints: `POST/GET /api/v1/drafts`, `PATCH/DELETE /api/v1/drafts/:id`.
+
+### 11.7 Men??es e hashtags
+- Men??es detectadas pela sintaxe can?nica de identidade Sociverso (`#user#domain[:port]`); hashtags por `#tag` (texto).
+- Indexa??o local (`post_mentions`, `post_hashtags`) para busca/notifica??o.
+- Endpoint de busca: `GET /api/v1/search/hashtag?tag=`.
+- Notifica??es locais podem ser geradas para men??es (sem garantia de entrega federada nesta fase).
+
+### 11.8 Enquetes
+- Cria??o junto ao post (`poll.options`, `poll.closes_at`, `poll.results_public`).
+- Voto: `POST /api/v1/posts/:id/vote` `{option_index}`; 1 voto por usu?rio (restri??o ?nica).
+- Encerramento pelo autor: `POST /api/v1/posts/:id/poll/close`.
+- Consulta: `GET /api/v1/posts/:id/poll` (ou campo `poll` no post).
+- Resultados podem ser ocultos at? fechamento/voto conforme `results_public`.
+
+### 11.9 Notifica??es (locais)
+- Tipos m?nimos locais: `mention`, `like`, `repost` (e extens?veis). Privadas por usu?rio.
+- Endpoints: `GET /api/v1/notifications`, `POST /api/v1/notifications/read-all`, `POST /api/v1/notifications/:id/read`, `DELETE /api/v1/notifications/:id`.
+
+### 11.10 Privacidade/autoriza??o
+- Favoritos, rascunhos, cole??es, itens e notifica??es s?o privados do dono.
+- Voto em enquete exige usu?rio autenticado e respeito ? visibilidade do post.
+- Edi??o/pin/close poll restritos ao autor local do post.

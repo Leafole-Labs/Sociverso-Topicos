@@ -13,6 +13,7 @@ use Sociverso\Core\Storage\Database;
 require dirname(__DIR__, 2) . '/Core/bootstrap.php';
 require __DIR__ . '/handlers.php';
 require __DIR__ . '/handlers_admin.php';
+require __DIR__ . '/handlers_phase1.php';
 
 if (!defined('SOCIVERSO_NO_AUTO_HANDLE')) {
     try {
@@ -259,6 +260,10 @@ function route_api(string $method, string $path): never {
     // profile
     if ($method === 'GET' && $path === '/profile') get_my_profile();
     if ($method === 'PATCH' && $path === '/profile') patch_my_profile();
+    if (preg_match('#^/profiles/([^/]+)/pins$#', $path, $m)) {
+        $handle = urldecode($m[1]);
+        if ($method === 'GET') list_pins($handle);
+    }
     if ($method === 'GET' && str_starts_with($path, '/profiles/')) {
         $handle = urldecode(substr($path, strlen('/profiles/')));
         get_profile($handle);
@@ -302,6 +307,92 @@ function route_api(string $method, string $path): never {
     // timelines
     if ($method === 'GET' && $path === '/timeline') home_timeline();
     if ($method === 'GET' && $path === '/timeline/public') public_timeline();
+
+    // Phase 1: favorites
+    if ($method === 'GET' && $path === '/favorites') list_favorites();
+    if (preg_match('#^/posts/([^/]+)/favorite$#', $path, $m)) {
+        $postId = urldecode($m[1]);
+        if ($method === 'POST') favorite_post($postId);
+        if ($method === 'DELETE') unfavorite_post($postId);
+    }
+
+    // Phase 1: drafts
+    if ($method === 'GET' && $path === '/drafts') list_drafts();
+    if ($method === 'POST' && $path === '/drafts') create_draft();
+    if (preg_match('#^/drafts/([^/]+)$#', $path, $m)) {
+        $id = urldecode($m[1]);
+        if ($method === 'PATCH') update_draft($id);
+        if ($method === 'DELETE') delete_draft($id);
+    }
+
+    // Phase 1: collections/bookmarks
+    if ($method === 'GET' && $path === '/collections') list_collections();
+    if ($method === 'POST' && $path === '/collections') create_collection();
+    if (preg_match('#^/collections/([^/]+)$#', $path, $m)) {
+        $id = urldecode($m[1]);
+        if ($method === 'DELETE') delete_collection($id);
+        if ($method === 'GET') list_bookmarks($id);
+    }
+    if (preg_match('#^/collections/([^/]+)/items$#', $path, $m)) {
+        $id = urldecode($m[1]);
+        if ($method === 'POST') add_bookmark($id);
+        if ($method === 'GET') list_bookmarks($id);
+    }
+
+    // Phase 1: pins
+    if (preg_match('#^/posts/([^/]+)/pin$#', $path, $m)) {
+        $postId = urldecode($m[1]);
+        if ($method === 'POST') pin_post($postId);
+        if ($method === 'DELETE') unpin_post($postId);
+    }
+
+    // Phase 1: revisions / hashtag search
+    if (preg_match('#^/posts/([^/]+)/revisions$#', $path, $m)) {
+        $postId = urldecode($m[1]);
+        if ($method === 'GET') list_post_revisions($postId);
+    }
+    if ($method === 'GET' && $path === '/search/hashtag') {
+        $tag = (string)($_GET['tag'] ?? '');
+        search_hashtag($tag);
+    }
+
+    // Phase 1: polls
+    if (preg_match('#^/posts/([^/]+)/vote$#', $path, $m)) {
+        $postId = urldecode($m[1]);
+        if ($method === 'POST') vote_poll($postId);
+    }
+    if (preg_match('#^/posts/([^/]+)/poll/close$#', $path, $m)) {
+        $postId = urldecode($m[1]);
+        if ($method === 'POST') close_poll($postId);
+    }
+    if (preg_match('#^/posts/([^/]+)/poll$#', $path, $m)) {
+        $postId = urldecode($m[1]);
+        if ($method === 'GET') get_poll($postId);
+    }
+
+    // Phase 1: notifications
+    if ($method === 'GET' && $path === '/notifications') list_notifications();
+    if ($method === 'POST' && $path === '/notifications/read-all') mark_all_notifications_read();
+    if ($method === 'GET' && $path === '/notifications/prefs') get_my_notification_prefs();
+    if ($method === 'PATCH' && $path === '/notifications/prefs') update_my_notification_prefs();
+    if (preg_match('#^/notifications/([^/]+)/read$#', $path, $m)) {
+        $id = urldecode($m[1]);
+        if ($method === 'POST') mark_notification_read($id);
+    }
+    if (preg_match('#^/notifications/([^/]+)$#', $path, $m)) {
+        $id = urldecode($m[1]);
+        if ($method === 'DELETE') delete_notification($id);
+    }
+
+    // Phase 1: collection rename / remove item
+    if (preg_match('#^/collections/([^/]+)$#', $path, $m)) {
+        $id = urldecode($m[1]);
+        if ($method === 'PATCH') rename_collection($id);
+    }
+    if (preg_match('#^/collections/([^/]+)/items/([^/]+)$#', $path, $m)) {
+        $cid = urldecode($m[1]); $pid = urldecode($m[2]);
+        if ($method === 'DELETE') remove_bookmark_item($cid, $pid);
+    }
 
     sociverso_ascii(404);
 }
